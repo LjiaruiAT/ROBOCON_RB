@@ -132,6 +132,7 @@ void Chassis_Task(void *pvParameters)
     {
         Chassis_KeyMirror();
         MotorSend(&hcan1, 0x200, cur);
+        MotorSend(&hcan2, 0x200, cur);
         if ((xTaskGetTickCount() - t0) > pdMS_TO_TICKS(8000))
         {
             break;
@@ -167,6 +168,7 @@ void Chassis_Task(void *pvParameters)
         }
 
         MotorSend(&hcan1, 0x200, cur);
+        MotorSend(&hcan2, 0x200, cur);
 
         if (tx_phase == 0u)
         {
@@ -186,28 +188,36 @@ void Chassis_Task(void *pvParameters)
 
 uint32_t ID = 0;
 
+static void Can_RxDispatch(CAN_HandleTypeDef *hcan, uint32_t id, uint8_t *data)
+{
+	Motor2006Recv(&swerve[0].steer, hcan, id, data);
+	Motor2006Recv(&swerve[1].steer, hcan, id, data);
+	Motor2006Recv(&swerve[2].steer, hcan, id, data);
+	Motor2006Recv(&swerve[3].steer, hcan, id, data);
+
+	VESC_ReceiveHandler(&swerve[0].drive, hcan, id, data);
+	VESC_ReceiveHandler(&swerve[1].drive, hcan, id, data);
+	VESC_ReceiveHandler(&swerve[2].drive, hcan, id, data);
+	VESC_ReceiveHandler(&swerve[3].drive, hcan, id, data);
+
+	Motor3508Recv(&g_gantry_3508, hcan, id, data);
+}
+
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
 	uint8_t Recv[8] = {0};
-	 ID = CAN_Receive_DataFrame(hcan, Recv);
+	uint32_t id = CAN_Receive_DataFrame(hcan, Recv);
 
-	Motor2006Recv(&swerve[0].steer, hcan, ID, Recv);
-	Motor2006Recv(&swerve[1].steer, hcan, ID, Recv);
-	Motor2006Recv(&swerve[2].steer, hcan, ID, Recv);
-	Motor2006Recv(&swerve[3].steer, hcan, ID, Recv);
-	Motor3508Recv(&g_gantry_3508, hcan, ID, Recv);
+	ID = id;
+	Can_RxDispatch(hcan, id, Recv);
 }
+
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
 	uint8_t Recv[8] = {0};
-	uint32_t ID_1 = CAN_Receive_DataFrame(hcan, Recv);
+	uint32_t id = CAN_Receive_DataFrame(hcan, Recv);
 
-
-
- VESC_ReceiveHandler(&swerve[0].drive, hcan, ID_1, Recv);
- VESC_ReceiveHandler(&swerve[1].drive, hcan, ID_1, Recv);
- VESC_ReceiveHandler(&swerve[2].drive, hcan, ID_1, Recv);
- VESC_ReceiveHandler(&swerve[3].drive, hcan, ID_1, Recv);
+	Can_RxDispatch(hcan, id, Recv);
 }
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
 {

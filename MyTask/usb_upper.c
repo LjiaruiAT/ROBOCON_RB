@@ -820,9 +820,9 @@ void Chassis_HostStopFromISR(uint8_t unsafe)
 		uint8_t bit = (uint8_t)(1u << i);
 		VESC_t *drive = &swerve[i].drive;
 		if ((s_host_stop_pending & bit) == 0u) { continue; }
-		if ((s_drive_configured == 0u) || (drive->hcan == NULL) || (drive->hcan != &hcan2) ||
-		    (drive->motor_id == 0u) || (hcan2.Instance != CAN2) ||
-		    (hcan2.State != HAL_CAN_STATE_LISTENING))
+		if ((s_drive_configured == 0u) || (drive->hcan == NULL) ||
+		    (drive->motor_id == 0u) ||
+		    (drive->hcan->State != HAL_CAN_STATE_LISTENING))
 		{
 			continue;
 		}
@@ -850,9 +850,9 @@ void Chassis_SendDriveCurrent(uint8_t index)
 	__disable_irq();
 	(void)UsbUpper_GetVelocitySnapshot(&host);
 	if (((chassis_src_host == 0u) || (Chassis_HostUnsafe(&host, HAL_GetTick()) == 0u)) &&
-	    (s_drive_configured != 0u) && (drive->hcan == &hcan2) &&
-	    (drive->motor_id != 0u) && (hcan2.Instance == CAN2) &&
-	    (hcan2.State == HAL_CAN_STATE_LISTENING))
+	    (s_drive_configured != 0u) && (drive->hcan != NULL) &&
+	    (drive->motor_id != 0u) &&
+	    (drive->hcan->State == HAL_CAN_STATE_LISTENING))
 	{
 		if (VESC_SetCurrent(drive, swerve[index].drive_current) != HAL_OK)
 		{
