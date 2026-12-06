@@ -50,6 +50,10 @@ volatile uint8_t  reset_done_mask = 0;
 volatile uint32_t chassis_loop_cnt = 0;
 volatile UBaseType_t chassis_stack_free = 0;
 
+volatile float g_chas_odom_x   = 0.0f;
+volatile float g_chas_odom_y   = 0.0f;
+volatile float g_chas_odom_yaw = 0.0f;
+
 uint8_t s_host_unsafe;
 uint8_t s_host_stop_pending;
 volatile uint8_t s_drive_configured;
@@ -90,9 +94,9 @@ static void Chassis_GetCmd(float *vx, float *vy, float *wz)
     {
         if ((host.velocity.valid != 0u) && (Chassis_HostUnsafe(&host, HAL_GetTick()) == 0u))
         {
-            *vx = host.velocity.vx;
-            *vy = host.velocity.vy;
-            *wz = host.velocity.omega;
+            *vx = -host.velocity.vx;
+            *vy = -host.velocity.vy;
+            *wz = -host.velocity.omega;
             return;
         }
         *vx = 0.0f;
@@ -112,6 +116,7 @@ void Chassis_Task(void *pvParameters)
     TickType_t last_wake;
     int16_t    cur[SWERVE_COUNT];
     static uint8_t tx_phase = 0u;
+    uint8_t    i;
 
     chassis_stage = 0;
     s_drive_configured = 0u;
@@ -126,11 +131,21 @@ void Chassis_Task(void *pvParameters)
     }
 
     chassis_stage = 2;
+    reset_done_mask = 0u;
     t0 = xTaskGetTickCount();
     last_wake = t0;
     while (!Swerve_ResetStep(swerve, cur))
     {
         Chassis_KeyMirror();
+
+        for (i = 0u; i < SWERVE_COUNT; i++)
+        {
+            if (Swerve_IsResetDone(&swerve[i]) != 0u)
+            {
+                reset_done_mask |= (uint8_t)(1u << i);
+            }
+        }
+
         MotorSend(&hcan1, 0x200, cur);
         MotorSend(&hcan2, 0x200, cur);
         if ((xTaskGetTickCount() - t0) > pdMS_TO_TICKS(8000))
@@ -142,6 +157,9 @@ void Chassis_Task(void *pvParameters)
 
     chassis_stage = 3;
     Swerve_OdomReset();
+    g_chas_odom_x   = 0.0f;
+    g_chas_odom_y   = 0.0f;
+    g_chas_odom_yaw = 0.0f;
     last_wake = xTaskGetTickCount();
 
     for (;;)
@@ -162,10 +180,9 @@ void Chassis_Task(void *pvParameters)
 
         Swerve_ControlStep(swerve, vx, vy, wz_use, cur);
 
-        if (Swerve_OdomStep(swerve, vx, vy, wz_use, CHASSIS_TASK_PERIOD_MS * 0.001f) != 0u)
-        {
-            UsbUpper_UpdateChassisVel(g_chas_act_vx_now, g_chas_act_vy_now, g_chas_act_wz_now);
-        }
+        (void)Swerve_OdomStep(swerve, vx, vy, wz_use, CHASSIS_TASK_PERIOD_MS * 0.001f);
+
+        UsbUpper_UpdateOdomStatus();
 
         MotorSend(&hcan1, 0x200, cur);
         MotorSend(&hcan2, 0x200, cur);

@@ -46,6 +46,55 @@ void PID_ControlDt(float current, float expected, PID2 *parameter, float dt_s)
         parameter->pid_out = -parameter->output_limit;
 }
 
+float PID_ControlDrive(float current, float expected, PID2 *parameter, float dt_s,
+                       float ff, float db)
+{
+    float err;
+    float inter;
+    float out;
+
+    if ((parameter == NULL) || (dt_s <= 0.0f))
+    {
+        return 0.0f;
+    }
+
+    err = expected - current;
+
+    parameter->error_last = parameter->error_now;
+    parameter->error_now  = err;
+
+    inter = parameter->error_inter;
+
+    if ((db <= 0.0f) || (err > db) || (err < -db))
+    {
+        inter += err * dt_s;
+    }
+
+    if (inter >  parameter->limit) { inter =  parameter->limit; }
+    if (inter < -parameter->limit) { inter = -parameter->limit; }
+
+    out = parameter->Kp * err + parameter->Ki * inter + ff * expected;
+    out += parameter->Kd * (parameter->error_now - parameter->error_last) / dt_s;
+
+    if (out > parameter->output_limit)
+    {
+        out = parameter->output_limit;
+        if (err < 0.0f) { parameter->error_inter = inter; }
+    }
+    else if (out < -parameter->output_limit)
+    {
+        out = -parameter->output_limit;
+        if (err > 0.0f) { parameter->error_inter = inter; }
+    }
+    else
+    {
+        parameter->error_inter = inter;
+    }
+
+    parameter->pid_out = out;
+    return out;
+}
+
 /* 兼容旧调用：Gantry 等 2 ms 任务继续用这个入口 */
 void PID_Control2(float current, float expected, PID2 *parameter)
 {

@@ -60,6 +60,7 @@
 "br\swerve.o"
 "br\jy61.o"
 "br\usb_upper.o"
+"br\laser.o"
 "br\app.o"
 "br\task_init.o"
 "br\yaw_hold.o"

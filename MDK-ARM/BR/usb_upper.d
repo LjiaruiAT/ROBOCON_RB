@@ -58,6 +58,7 @@ br\usb_upper.o: ../Core/Inc/main.h
 br\usb_upper.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h
 br\usb_upper.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h
 br\usb_upper.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h
+br\usb_upper.o: ..\MyTask\laser.h
 br\usb_upper.o: ..\MyTask\app.h
 br\usb_upper.o: ..\MyTask\Task_Init.h
 br\usb_upper.o: ..\MyTask\config.h
@@ -79,3 +80,4 @@ br\usb_upper.o: ..\Remote_control\comm_stm32_hal_middle.h
 br\usb_upper.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/semphr.h
 br\usb_upper.o: ..\MyLib\VESC.h
 br\usb_upper.o: ..\MyLib\swerve.h
+br\usb_upper.o: ..\MyTask\yaw_hold.h

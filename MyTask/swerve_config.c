@@ -13,7 +13,7 @@ void Swerve_Config(SwerveModule_t *mods)
     /* 总线分配：2006 的 1/2 号 -> CAN2，3/4 号 -> CAN1
                    VESC 的 1/2 号 -> CAN1，3/4 号 -> CAN2 */
     static CAN_HandleTypeDef * const steer_bus[SWERVE_COUNT] = { &hcan2, &hcan2, &hcan1, &hcan1 };
-    static CAN_HandleTypeDef * const drive_bus[SWERVE_COUNT] = { &hcan1, &hcan1, &hcan2, & hcan2 };
+    static CAN_HandleTypeDef * const drive_bus[SWERVE_COUNT] = { &hcan1, &hcan2, &hcan1, & hcan2 };
 
     static GPIO_TypeDef * const key_port[SWERVE_COUNT] = { GPIOC, GPIOC, GPIOB, GPIOB };
     static const uint16_t        key_pin [SWERVE_COUNT] = { GPIO_PIN_4, GPIO_PIN_5, GPIO_PIN_0, GPIO_PIN_1 };
@@ -67,6 +67,6 @@ void Swerve_Config(SwerveModule_t *mods)
         m->drive_pid.Ki = 0.1f;
         m->drive_pid.Kd = 0.0f;
         m->drive_pid.limit = 2000.0f;
-        m->drive_pid.output_limit = 30.0f;
+        m->drive_pid.output_limit = SWERVE_VESC_CUR_LIMIT;
     }
 }

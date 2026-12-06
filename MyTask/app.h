@@ -19,6 +19,11 @@ extern volatile uint8_t chassis_src_host;
 void Chassis_ToggleCtrlSrc(void);
 
 extern SwerveModule_t    swerve[SWERVE_COUNT];
+extern volatile uint8_t  chassis_stage;
+extern volatile uint8_t  reset_done_mask;
+extern volatile float    g_chas_odom_x;
+extern volatile float    g_chas_odom_y;
+extern volatile float    g_chas_odom_yaw;
 extern volatile uint32_t can_tx_skip_cnt;
 extern volatile uint8_t  s_drive_configured;
 extern uint8_t           s_host_unsafe;

@@ -26,6 +26,7 @@ typedef struct
     PID2 pos_pid;
     PID2 vel_pid;
     uint8_t ready;
+    volatile uint32_t last_rx_tick;
 }Motor2006Ex_t;
 
 uint32_t Motor2006Recv(Motor2006Ex_t* motor_ex,CAN_HandleTypeDef *hcan,uint32_t ID,uint8_t* buf);

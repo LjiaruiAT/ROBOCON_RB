@@ -125,6 +125,10 @@ virtualFolder:
         - path: ../MyTask/Gantry.c
         - path: ../MyTask/yaw_hold.h
         - path: ../MyTask/Gantry.h
+        - path: ../MyTask/laser.c
+        - path: ../MyTask/laser.h
+        - path: ../MyTask/swerve_config.c
+        - path: ../MyTask/swerve_config.h
       folders: []
     - name: Remote_control
       files:

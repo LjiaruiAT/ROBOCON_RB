@@ -83,6 +83,9 @@ void PID_Control2(float current, float expected, PID2 *data);
  */
 void PID_ControlDt(float current, float expected, PID2 *data, float dt_s);
 
+float PID_ControlDrive(float current, float expected, PID2 *data, float dt_s,
+                       float ff, float db);
+
 
 
 /**

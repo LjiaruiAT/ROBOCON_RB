@@ -158,6 +158,7 @@ uint32_t VESC_ReceiveHandler(VESC_t *vesc,CAN_HandleTypeDef *hcan,uint32_t ID,ui
         vesc->current=((int16_t)((((uint16_t)buf[4])<<8)|(((uint16_t)buf[5]))))*0.1;
         vesc->duty_cycle=((int16_t)((((uint16_t)buf[6])<<8)|(((uint16_t)buf[7]))))*0.001;
         vesc->status_cnt++;
+        vesc->last_rx_tick=HAL_GetTick();
     }
     else if(type==CAN_PACKET_STATUS_2)
     {

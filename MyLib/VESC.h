@@ -53,6 +53,7 @@ typedef struct
     float current;
     float duty_cycle;
     volatile uint32_t status_cnt;
+    volatile uint32_t last_rx_tick;
 
     struct{
         float consume_ah;
