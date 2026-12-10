@@ -5,5 +5,8 @@
         }
     ],
     "settings": {},
-    "extensions": {}
+	"extensions": {},
+	"trae": {
+		"workspaceId": "b08a199fff1ac60dcff0079f334610df"
+	}
 }

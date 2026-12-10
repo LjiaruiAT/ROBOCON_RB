@@ -78,11 +78,11 @@ int main(void)
   /* MCU Configuration--------------------------------------------------------*/
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
-                                                                                                                                                                                                                                                                                                                       HAL_Init();
+  HAL_Init();
 
   /* USER CODE BEGIN Init */
     
-  /* USER CODE END Init */ 
+  /* USER CODE END Init */
 
   /* Configure the system clock */
   SystemClock_Config();
@@ -194,7 +194,6 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   if (htim->Instance == TIM1)
   {
     HAL_IncTick();
-    Chassis_HostStopFromISR(UsbUpper_WatchdogTick1ms());
   }
   /* USER CODE BEGIN Callback 1 */
 

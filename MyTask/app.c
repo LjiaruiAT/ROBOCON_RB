@@ -90,9 +90,9 @@ static void Chassis_GetCmd(float *vx, float *vy, float *wz)
     {
         if ((host.velocity.valid != 0u) && (Chassis_HostUnsafe(&host, HAL_GetTick()) == 0u))
         {
-            *vx = host.velocity.vx;
-            *vy = host.velocity.vy;
-            *wz = host.velocity.omega;
+            *vx = -host.velocity.vx;
+            *vy = -host.velocity.vy;
+            *wz = -host.velocity.omega;
             return;
         }
         *vx = 0.0f;
@@ -162,10 +162,7 @@ void Chassis_Task(void *pvParameters)
 
         Swerve_ControlStep(swerve, vx, vy, wz_use, cur);
 
-        if (Swerve_OdomStep(swerve, vx, vy, wz_use, CHASSIS_TASK_PERIOD_MS * 0.001f) != 0u)
-        {
-            UsbUpper_UpdateChassisVel(g_chas_act_vx_now, g_chas_act_vy_now, g_chas_act_wz_now);
-        }
+        (void)Swerve_OdomStep(swerve, vx, vy, wz_use, CHASSIS_TASK_PERIOD_MS * 0.001f);
 
         MotorSend(&hcan1, 0x200, cur);
         MotorSend(&hcan2, 0x200, cur);

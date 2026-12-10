@@ -175,9 +175,9 @@ static int8_t CDC_Init_FS(void)
   */
 static int8_t CDC_DeInit_FS(void)
 {
-  /* Do not call upper-layer callbacks or RTOS APIs from USB lifecycle code. */
-  USB_CDC_ClassDeInit();
+  /* USER CODE BEGIN 4 */
   return (USBD_OK);
+  /* USER CODE END 4 */
 }
 
 /**
@@ -290,58 +290,16 @@ static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
   */
 uint8_t CDC_Transmit_FS(uint8_t* Buf, uint16_t Len)
 {
-  uint8_t result;
-  uint32_t primask;
-  USBD_CDC_HandleTypeDef *hcdc;
-
-  if ((Buf == NULL) || (Len == 0U))
-  {
-    return USBD_FAIL;
+  uint8_t result = USBD_OK;
+  /* USER CODE BEGIN 7 */
+  USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef*)hUsbDeviceFS.pClassData;
+  if (hcdc->TxState != 0){
+    return USBD_BUSY;
   }
-
-  /* Serialize the state check, buffer registration, and submit against USB
-   * reset/deconfiguration ISR callbacks which may free the class handle. */
-  primask = __get_PRIMASK();
-  __disable_irq();
-  hcdc = (USBD_CDC_HandleTypeDef*)hUsbDeviceFS.pClassData;
-  if ((hUsbDeviceFS.dev_state != USBD_STATE_CONFIGURED) ||
-      (hcdc == NULL) ||
-      (hUsbDeviceFS.pClassDataCmsit[hUsbDeviceFS.classId] != hcdc))
-  {
-    result = USBD_FAIL;
-  }
-  else if (hcdc->TxState != 0U)
-  {
-    result = USBD_BUSY;
-  }
-  else if (USBD_CDC_SetTxBuffer(&hUsbDeviceFS, Buf, Len) != USBD_OK)
-  {
-    result = USBD_FAIL;
-  }
-  else
-  {
-    result = USBD_CDC_TransmitPacket(&hUsbDeviceFS);
-  }
-  __set_PRIMASK(primask);
+  USBD_CDC_SetTxBuffer(&hUsbDeviceFS, Buf, Len);
+  result = USBD_CDC_TransmitPacket(&hUsbDeviceFS);
+  /* USER CODE END 7 */
   return result;
-}
-
-uint8_t CDC_TransmitBusy_FS(void)
-{
-  uint32_t primask = __get_PRIMASK();
-  uint8_t busy = 0U;
-  USBD_CDC_HandleTypeDef *hcdc;
-
-  __disable_irq();
-  hcdc = (USBD_CDC_HandleTypeDef*)hUsbDeviceFS.pClassData;
-  if ((hUsbDeviceFS.dev_state == USBD_STATE_CONFIGURED) &&
-      (hcdc != NULL) &&
-      (hUsbDeviceFS.pClassDataCmsit[hUsbDeviceFS.classId] == hcdc))
-  {
-    busy = (hcdc->TxState != 0U) ? 1U : 0U;
-  }
-  __set_PRIMASK(primask);
-  return busy;
 }
 
 /**

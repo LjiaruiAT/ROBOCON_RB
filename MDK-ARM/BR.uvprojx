@@ -750,6 +750,16 @@
               <FilePath>..\MyTask\usb_upper.h</FilePath>
             </File>
             <File>
+              <FileName>laser.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\MyTask\laser.c</FilePath>
+            </File>
+            <File>
+              <FileName>laser.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\MyTask\laser.h</FilePath>
+            </File>
+            <File>
               <FileName>config.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\MyTask\config.h</FilePath>
