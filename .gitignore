@@ -1,3 +1,20 @@
 # 临时文档，不入库
 PLAN_upper_link.md
 REQ_ecu_protocol.md
+
+# Keil 编译产物
+MDK-ARM/BR/*.axf
+MDK-ARM/BR/*.crf
+MDK-ARM/BR/*.d
+MDK-ARM/BR/*.dep
+MDK-ARM/BR/*.hex
+MDK-ARM/BR/*.htm
+MDK-ARM/BR/*.iex
+MDK-ARM/BR/*.lnp
+MDK-ARM/BR/*.map
+MDK-ARM/BR/*.o
+MDK-ARM/JLinkLog.txt
+MDK-ARM/*.uvguix.*
+
+# IDE
+.idea/
