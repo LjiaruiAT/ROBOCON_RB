@@ -12,6 +12,7 @@
 #include "usbd_cdc_if.h"
 #include "laser.h"
 #include "app.h"
+#include "yaw_hold.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include <string.h>
@@ -32,6 +33,8 @@ volatile uint8_t  g_host_start_override = 0u;
 volatile uint32_t g_host_rx_ok;
 volatile uint32_t g_host_rx_bad;
 volatile uint32_t g_host_timeout_cnt;
+volatile uint32_t g_host_odom_tx_cnt;
+volatile uint32_t g_host_odom_tx_bad;
 
 /* ------------------------------------------------------------------ */
 /* 内部状态                                                            */
@@ -40,8 +43,15 @@ static uint8_t    s_pkt[HOST_VEL_PKT_SIZE];   /* 19 字节对齐缓冲 */
 static uint8_t    s_fill;
 static uint32_t   s_rx_gen;
 
-static uint8_t    s_tx_buf[HOST_STAT_PKT_SIZE];
+static uint8_t    s_tx_buf[HOST_ODOM_PKT_SIZE];
 static TickType_t s_tx_tick;
+
+static HostOdomStatus_t s_odom_status;
+static HostOdomStatus_t s_odom_send;
+static uint8_t          s_odom_has_data;
+static uint16_t         s_odom_seq;
+static TickType_t       s_last_odom_tx;
+static uint8_t          s_odom_div;
 
 static volatile uint8_t s_start_state;
 static volatile uint8_t s_start_color;        /* 0 = 红，1 = 蓝 */
@@ -163,11 +173,191 @@ static void host_build_status(uint8_t *out)
     memcpy(out, &s, sizeof(s));
 }
 
+void UsbUpper_UpdateOdomStatus(void)
+{
+    HostOdomStatus_t st;
+    uint32_t now_ms;
+    uint16_t flags;
+    float    yaw_mid;
+    float    cs;
+    float    sn;
+    float    imu_wz;
+    float    wz_int;
+    float    mms;
+    float    cdeg;
+    uint8_t  imu_ok;
+    uint8_t  all_vesc_ok;
+    uint8_t  all_steer_ok;
+    uint8_t  i;
+
+    imu_ok = (g_wz_ok != 0u) ? 1u : 0u;
+    imu_wz = (imu_ok != 0u) ? g_wz_meas : 0.0f;
+    wz_int = (imu_ok != 0u) ? g_wz_meas : g_chas_act_wz_now;
+
+    s_odom_div++;
+    if (s_odom_div >= (uint8_t)(ODOM_INTEG_MS / CHASSIS_TASK_PERIOD_MS))
+    {
+        s_odom_div = 0u;
+        yaw_mid = g_chas_odom_yaw + 0.5f * wz_int * ODOM_INTEG_MS * 0.001f;
+        cs = cosf(yaw_mid);
+        sn = sinf(yaw_mid);
+
+        g_chas_odom_x   += (g_chas_act_vx_now * cs - g_chas_act_vy_now * sn) * ODOM_INTEG_MS * 0.001f;
+        g_chas_odom_y   += (g_chas_act_vx_now * sn + g_chas_act_vy_now * cs) * ODOM_INTEG_MS * 0.001f;
+        g_chas_odom_yaw += wz_int * ODOM_INTEG_MS * 0.001f;
+    }
+
+    now_ms       = HAL_GetTick();
+    flags        = 0u;
+    all_vesc_ok  = 1u;
+    all_steer_ok = 1u;
+
+    for (i = 0u; i < SWERVE_COUNT; i++)
+    {
+        if ((swerve[i].drive.status_cnt != 0u) &&
+            ((uint32_t)(now_ms - swerve[i].drive.last_rx_tick) < MOTOR_FEEDBACK_TIMEOUT_MS))
+        {
+            flags |= (uint16_t)(1u << i);
+        }
+        else
+        {
+            all_vesc_ok = 0u;
+        }
+
+        if ((swerve[i].steer.ready != 0u) &&
+            ((uint32_t)(now_ms - swerve[i].steer.last_rx_tick) < MOTOR_FEEDBACK_TIMEOUT_MS))
+        {
+            flags |= (uint16_t)(1u << (4u + i));
+        }
+        else
+        {
+            all_steer_ok = 0u;
+        }
+
+        mms = swerve[i].wheel_mps * 1000.0f;
+        if (mms >  32767.0f) { mms =  32767.0f; }
+        if (mms < -32767.0f) { mms = -32767.0f; }
+        st.wheel_mms[i] = (int16_t)((mms >= 0.0f) ? (mms + 0.5f) : (mms - 0.5f));
+
+        cdeg = swerve[i].angle_deg * 100.0f;
+        if (cdeg >  32767.0f) { cdeg =  32767.0f; }
+        if (cdeg < -32767.0f) { cdeg = -32767.0f; }
+        st.wheel_cdeg[i] = (int16_t)((cdeg >= 0.0f) ? (cdeg + 0.5f) : (cdeg - 0.5f));
+    }
+
+    if ((reset_done_mask & 0x0Fu) == 0x0Fu) { flags |= (uint16_t)(1u << 8); }
+    if (imu_ok != 0u)                       { flags |= (uint16_t)(1u << 9); }
+    if (chassis_src_host != 0u)             { flags |= (uint16_t)(1u << 10); }
+    if (g_host_estop != 0u)                 { flags |= (uint16_t)(1u << 11); }
+    if (g_host_timeout != 0u)               { flags |= (uint16_t)(1u << 12); }
+    if ((all_vesc_ok != 0u) && (all_steer_ok != 0u) && (chassis_stage == 3u))
+    {
+        flags |= (uint16_t)(1u << 13);
+    }
+
+    st.mcu_stamp_ms    = now_ms;
+    st.vx              = g_chas_act_vx_now;
+    st.vy              = g_chas_act_vy_now;
+    st.wz              = g_chas_act_wz_now;
+    st.imu_wz          = imu_wz;
+    st.odom_x          = g_chas_odom_x;
+    st.odom_y          = g_chas_odom_y;
+    st.odom_yaw        = g_chas_odom_yaw;
+    st.status_flags    = flags;
+    st.reset_done_mask = reset_done_mask;
+    st.chassis_stage   = chassis_stage;
+
+    taskENTER_CRITICAL();
+    s_odom_status = st;
+    s_odom_has_data = 1u;
+    taskEXIT_CRITICAL();
+}
+
+static uint8_t host_build_odom_status_frame(uint8_t *out, const HostOdomStatus_t *st, uint16_t seq)
+{
+    uint16_t crc = 0xFFFFu;
+    uint16_t k;
+    uint8_t  j;
+    float    vx    = st->vx;
+    float    vy    = st->vy;
+    float    wz    = st->wz;
+    float    imu_wz = st->imu_wz;
+    float    ox    = st->odom_x;
+    float    oy    = st->odom_y;
+    float    oyaw  = st->odom_yaw;
+
+    if ((host_ok(vx) == 0u) || (host_ok(vy) == 0u) || (host_ok(wz) == 0u) ||
+        (host_ok(imu_wz) == 0u) || (host_ok(ox) == 0u) || (host_ok(oy) == 0u) ||
+        (host_ok(oyaw) == 0u))
+    {
+        vx = 0.0f;
+        vy = 0.0f;
+        wz = 0.0f;
+        imu_wz = 0.0f;
+        ox = 0.0f;
+        oy = 0.0f;
+        oyaw = 0.0f;
+        g_host_odom_tx_bad++;
+    }
+
+    out[0] = HOST_FRAME_HEAD0;
+    out[1] = HOST_FRAME_DIR_UP;
+    out[2] = HOST_CMD_ODOM_STATUS;
+    out[3] = (uint8_t)HOST_LEN_ODOM_STATUS;
+
+    memcpy(&out[4],  &st->mcu_stamp_ms, 4u);
+    memcpy(&out[8],  &seq,              2u);
+    memcpy(&out[10], &vx,               4u);
+    memcpy(&out[14], &vy,               4u);
+    memcpy(&out[18], &wz,               4u);
+    memcpy(&out[22], &imu_wz,           4u);
+    memcpy(&out[26], &ox,               4u);
+    memcpy(&out[30], &oy,               4u);
+    memcpy(&out[34], &oyaw,             4u);
+    memcpy(&out[38], &st->status_flags, 2u);
+    out[40] = st->reset_done_mask;
+    out[41] = st->chassis_stage;
+    memcpy(&out[42], st->wheel_mms,     8u);
+    memcpy(&out[50], st->wheel_cdeg,    8u);
+
+    for (k = 0u; k < (uint16_t)(2u + HOST_LEN_ODOM_STATUS); k++)
+    {
+        crc ^= (uint16_t)out[2u + k];
+        for (j = 0u; j < 8u; j++)
+        {
+            crc = ((crc & 1u) != 0u) ? (uint16_t)((crc >> 1) ^ 0xA001u) : (uint16_t)(crc >> 1);
+        }
+    }
+
+    out[58] = (uint8_t)(crc & 0xFFu);
+    out[59] = (uint8_t)(crc >> 8);
+    return (uint8_t)HOST_ODOM_PKT_SIZE;
+}
+
 static void host_tx_poll(void)
 {
     TickType_t now = xTaskGetTickCount();
+    uint16_t   len;
 
     if ((USB_CDC_IsConfigured() == 0u) || (CDC_TransmitBusy_FS() != 0u)) { return; }
+
+    if ((s_odom_has_data != 0u) &&
+        ((uint32_t)(now - s_last_odom_tx) >= (uint32_t)pdMS_TO_TICKS(HOST_ODOM_TX_MS)))
+    {
+        taskENTER_CRITICAL();
+        s_odom_send = s_odom_status;
+        taskEXIT_CRITICAL();
+
+        len = host_build_odom_status_frame(s_tx_buf, &s_odom_send, s_odom_seq);
+        if (CDC_Transmit_FS(s_tx_buf, len) == USBD_OK)
+        {
+            s_last_odom_tx = now;
+            s_odom_seq++;
+            g_host_odom_tx_cnt++;
+        }
+        return;
+    }
+
     if ((uint32_t)(now - s_tx_tick) < (uint32_t)pdMS_TO_TICKS(HOST_STATUS_TX_MS)) { return; }
 
     host_build_status(s_tx_buf);
@@ -313,7 +503,8 @@ void UsbUpper_OnUsbTxComplete(void)
 
 static void UsbUpper_Task(void *argument)
 {
-    uint8_t inited = 0u;
+    uint8_t    inited = 0u;
+    TickType_t last_wake = xTaskGetTickCount();
 
     (void)argument;
 
@@ -334,7 +525,7 @@ static void UsbUpper_Task(void *argument)
             host_tx_poll();
         }
 
-        vTaskDelay(pdMS_TO_TICKS(HOST_TASK_PERIOD_MS));
+        vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(HOST_TASK_PERIOD_MS));
     }
 }
 
@@ -358,6 +549,15 @@ void UsbUpper_Init(void)
     g_host_rx_ok        = 0u;
     g_host_rx_bad       = 0u;
     g_host_timeout_cnt  = 0u;
+    g_host_odom_tx_cnt  = 0u;
+    g_host_odom_tx_bad  = 0u;
+
+    memset(&s_odom_status, 0, sizeof(s_odom_status));
+    memset(&s_odom_send,   0, sizeof(s_odom_send));
+    s_odom_has_data = 0u;
+    s_odom_seq      = 0u;
+    s_last_odom_tx  = 0u;
+    s_odom_div      = 0u;
 
     s_fill        = 0u;
     s_start_state = 0u;

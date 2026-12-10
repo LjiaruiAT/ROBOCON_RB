@@ -296,67 +296,6 @@ uint8_t Swerve_IsAligned(const SwerveModule_t *m)
 }
 
 
-/* ------------------------------------------------------------------ */
-/* 行走速度环：P + I + 前馈，带条件积分抗饱和                          */
-/* ------------------------------------------------------------------
- * 不用 PID_Control2 的原因：
- *   1) 最终限幅是 vesc_cur_limit（20 A），而 PID 内部按 output_limit 积分，
- *      两者不一致时会 windup：松油门后要等积分泄完才真正减速，表现为"冲"。
- *   2) 速度环靠纯积分补稳态误差会把积分顶到限幅，加前馈后积分只做微调。
- *   3) dt 必须等于底盘任务周期；旧代码写死 2 ms 而任务是 1 ms，Ki 实际放大 2 倍。
- */
-static float swerve_drive_loop(SwerveModule_t *m, float rpm_now)
-{
-    PID2       *p = &m->drive_pid;
-    const float dt = DRIVE_PID_DT_S;
-    float err;
-    float inter;
-    float out;
-
-    if (dt <= 0.0f)
-    {
-        return 0.0f;
-    }
-
-    err = m->target_rpm - rpm_now;
-
-    p->error_last = p->error_now;
-    p->error_now  = err;
-
-    inter = p->error_inter;
-
-    /* 死区：误差很小时不积分，避免匀速段来回抖动 */
-    if ((m->drive_db <= 0.0f) || (fabsf(err) > m->drive_db))
-    {
-        inter += err * dt;
-    }
-
-    if (inter >  p->limit) { inter =  p->limit; }
-    if (inter < -p->limit) { inter = -p->limit; }
-
-    /* 前馈：稳态电流 ≈ 目标转速 × (A/rpm)，标定后填 m->drive_ff */
-    out = p->Kp * err + p->Ki * inter + m->drive_ff * m->target_rpm;
-    out += p->Kd * (p->error_now - p->error_last) / dt;
-
-    if (out > SWERVE_VESC_CUR_LIMIT)
-    {
-        out = SWERVE_VESC_CUR_LIMIT;
-        if (err < 0.0f) { p->error_inter = inter; }   /* 饱和时只允许往回积分 */
-    }
-    else if (out < -SWERVE_VESC_CUR_LIMIT)
-    {
-        out = -SWERVE_VESC_CUR_LIMIT;
-        if (err > 0.0f) { p->error_inter = inter; }
-    }
-    else
-    {
-        p->error_inter = inter;
-    }
-
-    p->pid_out = out;
-    return out;
-}
-
 float Swerve_ModuleControl(SwerveModule_t *m, float vx, float vy, float wz)
 {
     if (m == NULL)
@@ -498,7 +437,8 @@ float Swerve_ModuleControl(SwerveModule_t *m, float vx, float vy, float wz)
 
     float cur = Swerve_SteerLoop(m);
 
-    m->drive_current = swerve_drive_loop(m, m->wheel_rpm);
+    m->drive_current = PID_ControlDrive(m->wheel_rpm, m->target_rpm, &m->drive_pid,
+                                        DRIVE_PID_DT_S, m->drive_ff, m->drive_db);
 
     return cur;
 }

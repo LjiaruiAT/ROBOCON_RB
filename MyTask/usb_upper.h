@@ -21,6 +21,13 @@
 #define HOST_VEL_PKT_SIZE    19u
 #define HOST_STAT_PKT_SIZE   24u
 
+#define HOST_FRAME_HEAD0     0xAAu
+#define HOST_FRAME_DIR_UP    0x56u
+#define HOST_CMD_ODOM_STATUS 0x14u
+#define HOST_LEN_ODOM_STATUS 54u
+#define HOST_FRAME_OVERHEAD  6u
+#define HOST_ODOM_PKT_SIZE   (HOST_FRAME_OVERHEAD + HOST_LEN_ODOM_STATUS)
+
 #pragma pack(push, 1)
 
 /** @brief 上位机 -> 下位机：速度与动作控制包（19 字节） */
@@ -58,6 +65,23 @@ typedef struct
 /* 编译期尺寸校验 */
 typedef char host_vel_pkt_size_check[(sizeof(VelocityPacket_t) == HOST_VEL_PKT_SIZE) ? 1 : -1];
 typedef char host_stat_pkt_size_check[(sizeof(StatusPacket_t) == HOST_STAT_PKT_SIZE) ? 1 : -1];
+
+typedef struct
+{
+    uint32_t mcu_stamp_ms;
+    float    vx;
+    float    vy;
+    float    wz;
+    float    imu_wz;
+    float    odom_x;
+    float    odom_y;
+    float    odom_yaw;
+    uint16_t status_flags;
+    uint8_t  reset_done_mask;
+    uint8_t  chassis_stage;
+    int16_t  wheel_mms[4];
+    int16_t  wheel_cdeg[4];
+} HostOdomStatus_t;
 
 /* ------------------------------------------------------------------ */
 /* 对外状态                                                            */
@@ -103,6 +127,8 @@ extern volatile uint8_t  g_host_start_override;  /*!< Watch 调试发车开关  
 extern volatile uint32_t g_host_rx_ok;        /*!< 有效控制包数           */
 extern volatile uint32_t g_host_rx_bad;       /*!< 头尾失配 / NaN 丢弃数  */
 extern volatile uint32_t g_host_timeout_cnt;  /*!< 超时触发次数           */
+extern volatile uint32_t g_host_odom_tx_cnt;
+extern volatile uint32_t g_host_odom_tx_bad;
 
 /* ------------------------------------------------------------------ */
 /* 接口                                                                */
@@ -123,6 +149,8 @@ void UsbUpper_SetStartColor(uint8_t blue);
 
 /** @brief 中断原子地复制速度、安全标志和时间戳 */
 uint8_t UsbUpper_GetVelocitySnapshot(HostVelocitySnapshot_t *out);
+
+void UsbUpper_UpdateOdomStatus(void);
 
 /** @brief TIM1 1 ms ISR 调用，返回主机是否不安全 */
 uint8_t UsbUpper_WatchdogTick1ms(void);

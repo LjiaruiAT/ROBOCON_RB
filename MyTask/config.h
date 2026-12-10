@@ -25,7 +25,7 @@
 #define CHASSIS_OMEGA_MAX   4.5f       /* 遥控最大自转速度 (rad/s) */
 
 /* ---------------- 舵轮底盘（TODO：按实车标定后填值） ---------------- */
-#define CHASSIS_TASK_PERIOD_MS    1         /* 舵轮控制周期 (ms) */
+#define CHASSIS_TASK_PERIOD_MS    2         /* 舵轮控制周期 (ms) */
 #define SWERVE_STEER_CUR_LIMIT    10000.0f  /* M2006 转向电流限幅 */
 #define SWERVE_VESC_CUR_LIMIT     20.0f     /* VESC 行走电流限幅 (A) */
 #define SWERVE_RESET_CUR_LIMIT    2000.0f   /* 上电复位扫描时的转向电流限幅（慢速找零位） */
@@ -49,4 +49,7 @@
 #define HOST_OMEGA_LIMIT    5.0f    /* 协议硬闸：omega 逆时针 (rad/s) */
 #define HOST_WD_TIMEOUT_MS  200u    /* 200 ms 未收到有效 19 字节控制包即停车 */
 #define HOST_STATUS_TX_MS   20u     /* 24 字节状态包上报周期 = 50 Hz */
-#define HOST_TASK_PERIOD_MS 10u     /* usb_upper 任务周期 (ms) */
+#define HOST_TASK_PERIOD_MS 2u      /* usb_upper 任务周期 (ms) */
+#define HOST_ODOM_TX_MS     10u
+#define ODOM_INTEG_MS       2u
+#define MOTOR_FEEDBACK_TIMEOUT_MS 100u

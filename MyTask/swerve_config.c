@@ -65,6 +65,6 @@ void Swerve_Config(SwerveModule_t *mods)
         m->drive_pid.Ki = 0.1f;
         m->drive_pid.Kd = 0.0f;
         m->drive_pid.limit = 2000.0f;
-        m->drive_pid.output_limit = 30.0f;
+        m->drive_pid.output_limit = SWERVE_VESC_CUR_LIMIT;
     }
 }
