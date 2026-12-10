@@ -144,19 +144,17 @@ float Swerve_SteerLoop(SwerveModule_t *m)
 
     if ((m->reset_flag & SWERVE_RESET_DONE) != 0u)
     {
-        if (m->target_angle_deg > SWERVE_STEER_LIMIT_DEG)
+        if (m->target_angle_deg > SWERVE_STEER_MAX_DEG)
         {
-            m->target_angle_deg = SWERVE_STEER_LIMIT_DEG;
+            m->target_angle_deg = SWERVE_STEER_MAX_DEG;
         }
-        if (m->target_angle_deg < -SWERVE_STEER_LIMIT_DEG)
+        if (m->target_angle_deg < SWERVE_STEER_MIN_DEG)
         {
-            m->target_angle_deg = -SWERVE_STEER_LIMIT_DEG;
+            m->target_angle_deg = SWERVE_STEER_MIN_DEG;
         }
     }
 
     err_deg = m->target_angle_deg - m->angle_deg;
-    while (err_deg >  180.0f) { err_deg -= 360.0f; }
-    while (err_deg < -180.0f) { err_deg += 360.0f; }
 
     float target_rotor_deg = m->steer.motor.Angle_DEG
                            + err_deg * m->steer_gear / m->dir_steer;
@@ -216,7 +214,7 @@ uint8_t Swerve_Reset(SwerveModule_t *m)
 
     psi = m->steer.motor.Angle_DEG * m->dir_steer / m->steer_gear;
 
-    if (!(m->reset_flag & SWERVE_RESET_ENTER)
+    if (!(m->reset_flag & SWERVE_RESET_EXIT)
         && ((m->rst_psi0 - psi) < SWERVE_RESET_LIMIT_DEG))
     {
         m->target_angle_deg -= m->reset_step_deg;
@@ -239,10 +237,18 @@ uint8_t Swerve_Reset(SwerveModule_t *m)
         m->rst_th1 = psi;
         m->reset_flag |= SWERVE_RESET_ENTER;
     }
-
-    if (m->reset_flag & SWERVE_RESET_ENTER)
+    else if ((m->reset_flag & SWERVE_RESET_ENTER)
+             && !(m->reset_flag & SWERVE_RESET_EXIT)
+             && (lvl == ((m->reset_flag & SWERVE_RESET_LAST_LVL) ? 1u : 0u)))
     {
-        m->zero_deg = m->rst_th1 - m->zero_bias_deg;
+        m->reset_edge_cnt++;
+        m->rst_th2 = psi;
+        m->reset_flag |= SWERVE_RESET_EXIT;
+    }
+
+    if ((m->reset_flag & SWERVE_RESET_ENTER) && (m->reset_flag & SWERVE_RESET_EXIT))
+    {
+        m->zero_deg = (m->rst_th1 + m->rst_th2) * 0.5f - m->zero_bias_deg;
         m->target_angle_deg = 0.0f;
         m->reset_flag |= SWERVE_RESET_DONE;
     }
@@ -375,45 +381,93 @@ float Swerve_ModuleControl(SwerveModule_t *m, float vx, float vy, float wz)
     if (speed > 0.01f)
     {
         float base_deg = atan2f(viy, vix) * 57.2957795f;  /* 目标朝向 deg */
-        float cand_deg;
-        float alt_deg;
+        float cand[3];
+        float spd[3];
+        float derr[3];
+        float desired_target = 0.0f;
+        float desired_speed = 0.0f;
+        float drive_err = 0.0f;
         float err;
-        float err_alt;
+        float best_t = 0.0f;
+        float best_spd = 0.0f;
+        float best_cost = 1.0e9f;
+        uint8_t found = 0u;
+        uint8_t k;
 
-        cand_deg = base_deg;
-        if (cand_deg > SWERVE_STEER_LIMIT_DEG)
+        while (base_deg >  180.0f) { base_deg -= 360.0f; }
+        while (base_deg <= -180.0f) { base_deg += 360.0f; }
+
+        cand[0] = base_deg;
+        spd[0]  = speed;
+        derr[0] = 0.0f;
+
+        cand[1] = base_deg + 180.0f;
+        spd[1]  = -speed;
+        derr[1] = 0.0f;
+
+        cand[2] = base_deg;
+        if (cand[2] > SWERVE_STEER_MAX_DEG) { cand[2] = SWERVE_STEER_MAX_DEG; }
+        if (cand[2] < SWERVE_STEER_MIN_DEG) { cand[2] = SWERVE_STEER_MIN_DEG; }
+        spd[2]  = speed;
+        derr[2] = fabsf(base_deg - cand[2]);
+
+        for (k = 0u; k < 3u; k++)
         {
-            cand_deg -= 180.0f;
-            speed = -speed;
+            float t = cand[k];
+            float c;
+
+            while (t >  180.0f) { t -= 360.0f; }
+            while (t <= -180.0f) { t += 360.0f; }
+
+            if ((t < SWERVE_STEER_MIN_DEG) || (t > SWERVE_STEER_MAX_DEG))
+            {
+                continue;
+            }
+
+            c = fabsf(t - m->angle_deg) + SWERVE_STEER_EDGE_COST * derr[k];
+            if (fabsf(t - m->target_angle_deg) < 1.0f)
+            {
+                c -= SWERVE_STEER_HYST_DEG;
+            }
+            if (c < best_cost)
+            {
+                best_cost = c;
+                best_t = t;
+                best_spd = spd[k];
+                found = 1u;
+            }
         }
-        else if (cand_deg < -SWERVE_STEER_LIMIT_DEG)
+
+        if (found != 0u)
         {
-            cand_deg += 180.0f;
-            speed = -speed;
-        }
-
-        alt_deg = cand_deg + 180.0f;
-        while (alt_deg >  180.0f) { alt_deg -= 360.0f; }
-        while (alt_deg < -180.0f) { alt_deg += 360.0f; }
-
-        err     = cand_deg - m->angle_deg;
-        err_alt = alt_deg  - m->angle_deg;
-        while (err     >  180.0f) { err     -= 360.0f; }
-        while (err     < -180.0f) { err     += 360.0f; }
-        while (err_alt >  180.0f) { err_alt -= 360.0f; }
-        while (err_alt < -180.0f) { err_alt += 360.0f; }
-
-        if ((fabsf(alt_deg) <= SWERVE_STEER_LIMIT_DEG) &&
-            ((fabsf(err_alt) + 10.0f) < fabsf(err)))
-        {
-            m->target_angle_deg = alt_deg;
-            err   = err_alt;
-            speed = -speed;
+            desired_target = best_t;
+            desired_speed = best_spd;
+            drive_err = best_t - m->angle_deg;
         }
         else
         {
-            m->target_angle_deg = cand_deg;
+            desired_target = (base_deg > 0.0f) ? SWERVE_STEER_MAX_DEG : SWERVE_STEER_MIN_DEG;
+            desired_speed = 0.0f;
+            drive_err = desired_target - m->angle_deg;
         }
+
+        if (fabsf(m->angle_deg - desired_target) <
+            fabsf(m->angle_deg - m->target_angle_deg))
+        {
+            m->target_angle_deg = desired_target;
+        }
+        else
+        {
+            float step = SWERVE_STEER_SLEW_DEG_PER_S * CHASSIS_PID_DT_S;
+            float d = desired_target - m->target_angle_deg;
+
+            if (d > step) { desired_target = m->target_angle_deg + step; }
+            else if (d < -step) { desired_target = m->target_angle_deg - step; }
+            m->target_angle_deg = desired_target;
+        }
+
+        err = drive_err;
+        speed = desired_speed;
 
         /* 余弦补偿：轮子还没对准时按 cos^3 衰减轮速。
            偏 0° 全速、偏 45° 剩 35%、偏 90° 归零 —— 天然实现"先转完向再行走"，

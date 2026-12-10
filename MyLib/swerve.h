@@ -24,7 +24,12 @@
 #define SWERVE_RESET_EXIT       0x08u   /*!< 已记录"离开遮挡"边沿 */
 #define SWERVE_RESET_DEBOUNCE   1u      /*!< 电平去抖：连续 N 个周期一致才认一次跳变 */
 #define SWERVE_RESET_LIMIT_DEG  90.0f   /*!< 复位扫描行程：单向顺时针 90° */
-#define SWERVE_STEER_LIMIT_DEG   120.0f  /*!< 正常行驶时舵向目标绝对上限（硬软限位） */
+#define SWERVE_STEER_MIN_DEG      (-110.0f) /*!< 正常行驶时舵向左侧软限位 */
+#define SWERVE_STEER_MAX_DEG      110.0f    /*!< 正常行驶时舵向右侧软限位 */
+#define SWERVE_STEER_HYST_DEG     3.0f      /*!< 候选角切换迟滞，防止边界来回抖 */
+#define SWERVE_STEER_EDGE_BAND_DEG 8.0f     /*!< 限位边界软区宽度 */
+#define SWERVE_STEER_EDGE_COST    (180.0f / SWERVE_STEER_EDGE_BAND_DEG - 1.0f)
+#define SWERVE_STEER_SLEW_DEG_PER_S 240.0f  /*!< 转向目标斜率限幅 (deg/s) */
 
 /**
  * @brief 单个舵轮模块（一个实例 = 一个舵轮）
@@ -55,8 +60,7 @@ typedef struct
     float y;                    /*!< 安装坐标 y：左方为正 (m) */
     float steer_gear;           /*!< 转向总减速比（M2006 36 × 机构 4 = 144） */
     float zero_deg;             /*!< 零位：轮子朝正前方时的轮子角 (deg) */
-    float zero_bias_deg;        /*!< 光电门边沿触发时轮子的真实朝向 (deg，左转为正)；
-                                     镜像装配的模块与直装侧差 180°（45 / -135） */
+    float zero_bias_deg;        /*!< 光电门遮挡扇区中点对应的轮子真实朝向 (deg，左转为正) */
     float dir_steer;            /*!< 转向方向系数（±1） */
     float dir_drive;            /*!< 行走方向系数（±1，轮子反装取 -1） */
     float erpm_per_mps;         /*!< 换算系数：电转速 = 轮速(m/s) × 该值 */
@@ -119,10 +123,7 @@ float Swerve_ModuleControl(SwerveModule_t *m, float vx, float vy, float wz);
 
 /**
  * @brief 复位流程一步（每个控制周期调用一次）
- * @note  核心逻辑取自示例工程 Reset_Function()：
- *          ① 首周期记录光电门初始电平；
- *          ② 按电平方向慢速扫描（改 target_angle_deg，步长 reset_step_deg）；
- *          ③ 检测到电平跳变的瞬间 -> 记录当前姿态为零位、清零目标角、置 DONE 位。
+ * @note  记录光电门"进入"和"离开"两个边沿，取中点作为零位。
  * @return 1 已复位完成；0 仍在扫描
  */
 uint8_t Swerve_Reset(SwerveModule_t *m);
