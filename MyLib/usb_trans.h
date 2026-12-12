@@ -19,6 +19,7 @@ uint32_t USB_CDC_GetGeneration(void);
  * Upper parser must compare this with GetGeneration before publishing data. */
 uint32_t USB_CDC_GetDeliveryGeneration(void);
 uint8_t USB_CDC_IsConfigured(void);
+uint8_t CDC_TransmitBusy_FS(void);
 
 /* CDC interface lifecycle hooks: flags only, no allocation/application/RTOS
  * calls. Generation changes on both Init and DeInit, even between task polls. */

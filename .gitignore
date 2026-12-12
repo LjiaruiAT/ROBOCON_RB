@@ -18,3 +18,7 @@ MDK-ARM/*.uvguix.*
 
 # IDE
 .idea/
+
+# 调试工具产物
+tools/*.exe
+tools/*.log

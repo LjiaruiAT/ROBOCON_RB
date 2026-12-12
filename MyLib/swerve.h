@@ -18,11 +18,8 @@
 #define SWERVE_RESET_LAST_LVL   0x10u   /*!< 上一次的光电门电平（跳变检测用） */
 #define SWERVE_RESET_DONE       0x80u   /*!< 复位完成（已找到零位） */
 #define SWERVE_RESET_FAIL       0x40u   /*!< 复位超出行程仍未找到零位 */
-#define SWERVE_RESET_BACK       0x01u   /*!< 扫描已掉头一次（新逻辑不再使用） */
-#define SWERVE_RESET_DIRN       0x02u   /*!< 扫描方向（新逻辑固定顺时针，不再使用） */
 #define SWERVE_RESET_ENTER      0x04u   /*!< 已记录"进入遮挡"边沿 */
 #define SWERVE_RESET_EXIT       0x08u   /*!< 已记录"离开遮挡"边沿 */
-#define SWERVE_RESET_DEBOUNCE   1u      /*!< 电平去抖：连续 N 个周期一致才认一次跳变 */
 #define SWERVE_RESET_LIMIT_DEG  90.0f   /*!< 复位扫描行程：单向顺时针 90° */
 #define SWERVE_STEER_MIN_DEG      (-110.0f) /*!< 正常行驶时舵向左侧软限位 */
 #define SWERVE_STEER_MAX_DEG      110.0f    /*!< 正常行驶时舵向右侧软限位 */

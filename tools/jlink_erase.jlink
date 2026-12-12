@@ -1,0 +1,7 @@
+si SWD
+speed 50
+device STM32F407VE
+connect
+halt
+erase
+exit

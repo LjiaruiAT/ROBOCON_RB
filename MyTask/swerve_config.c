@@ -41,7 +41,7 @@ void Swerve_Config(SwerveModule_t *mods)
 
         m->x  = pos_x[i];
         m->y  = pos_y[i];
-        m->steer_gear     = 108.0f;
+        m->steer_gear     = 144.0f;
         m->zero_deg       = 0.0f;
         m->zero_bias_deg  = zero_bias_tab[i];
         m->dir_steer      = dir_steer_tab[i];

@@ -1,0 +1,10 @@
+si JTAG
+speed 100
+device Cortex-M4
+JTAGConf -1,-1
+connect
+halt
+mem 0x08000000, 16
+regs
+go
+exit

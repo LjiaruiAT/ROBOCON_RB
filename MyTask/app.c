@@ -6,11 +6,10 @@
 #include "yaw_hold.h"
 #include <math.h>
 #include "Gantry.h"
+
+#define CHASSIS_DEBUG_DRIVE1_ONLY 0
 TaskHandle_t Remote_Handle;
 TaskHandle_t Remote_Analysis_Handle;
-float Vx = 0;
-float Vy = 0;
-float Wz = 0;
 
 
 void Remote(void *pvParameters)
@@ -115,7 +114,9 @@ void Chassis_Task(void *pvParameters)
     TickType_t t0;
     TickType_t last_wake;
     int16_t    cur[SWERVE_COUNT];
+#if (CHASSIS_DEBUG_DRIVE1_ONLY == 0)
     static uint8_t tx_phase = 0u;
+#endif
     uint8_t    i;
 
     chassis_stage = 0;

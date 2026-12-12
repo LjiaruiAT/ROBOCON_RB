@@ -39,22 +39,12 @@ typedef struct{
 } hw_key_t;
   
 typedef struct {
-    float Ex;
-    float Ey;
-    float Eomega;
     hw_key_t First,Second;
 } Remote_Handle_t;
-typedef struct
-{
-	PID2 PID;
-	int dead_area;
-	VESC_t steer;
-}VESC_INIT;
 extern SemaphoreHandle_t Remote_semaphore;
 extern Remote_Handle_t   Remote_Control;
 extern PackControl_t     recv_pack;
 extern uint8_t           recv_buff[20];
-extern VESC_INIT         vesc_1, vesc_2, vesc_3, vesc_4;
 extern CommPackRecv_Cb   recv_cb;
 void Task_Init(void);
 void Remote(void *pvParameters);

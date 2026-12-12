@@ -113,7 +113,7 @@ void Swerve_ModuleInit(SwerveModule_t *m)
     m->dir_drive    = 1.0f;
     m->erpm_per_mps = 0.0f;             
     m->steer_deadband = 3.0f;
-    m->reset_step_deg = 0.03f;          
+    m->reset_step_deg = 0.3f;          
 
     m->angle_deg        = 0.0f;
     m->target_angle_deg = 0.0f;

@@ -1,0 +1,9 @@
+si SWD
+speed 4000
+device STM32F407VE
+connect
+halt
+mem 0x08000000, 16
+regs
+go
+exit

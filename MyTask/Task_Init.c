@@ -72,20 +72,11 @@ Remote_Handle_t Remote_Control;
 PackControl_t   recv_pack;
 uint8_t         recv_buff[20] = {0};
 
-VESC_INIT vesc_1 = { .steer.motor_id = 0x01, .steer.hcan = &hcan2 };
-VESC_INIT vesc_2 = { .steer.motor_id = 0x02, .steer.hcan = &hcan2 };
-VESC_INIT vesc_3 = { .steer.motor_id = 0x03, .steer.hcan = &hcan2 };
-VESC_INIT vesc_4 = { .steer.motor_id = 0x04, .steer.hcan = &hcan2 };
-float remote_Ex = 0, remote_Ey = 0, remote_Eomega = 0;
-float vx, vy, vz = 0;
 void Remote_Analysis(void)
 {
     if (xSemaphoreTake(Remote_semaphore, 0) == pdTRUE) {
         Remote_Control.Second = Remote_Control.First;
         Key_Parse(recv_pack.Key, &Remote_Control.First);
-        remote_Ex     = -recv_pack.rocker[0] / REMOTE_FIGER * MAX_ROBOT_VEL;
-        remote_Ey     =  recv_pack.rocker[1] / REMOTE_FIGER * MAX_ROBOT_VEL;
-        remote_Eomega = -recv_pack.rocker[2] / REMOTE_FIGER * MAX_ROBOT_OMEGA;
 
         float r_x = recv_pack.rocker[0];
         float r_y = recv_pack.rocker[1];
@@ -104,10 +95,6 @@ void Remote_Analysis(void)
             Chassis_ToggleCtrlSrc();
         }
     }
-
-    Remote_Control.Ex     = remote_Ex;
-    Remote_Control.Ey     = remote_Ey;
-    Remote_Control.Eomega = remote_Eomega;
 
     vTaskDelay(pdMS_TO_TICKS(10));
 }

@@ -1,0 +1,9 @@
+si SWD
+speed 100
+device Cortex-M4
+connect
+halt
+mem 0x08000000, 16
+regs
+go
+exit

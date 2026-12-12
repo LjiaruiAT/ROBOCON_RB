@@ -70,6 +70,19 @@ uint8_t USB_CDC_IsConfigured(void)
     return configured;
 }
 
+uint8_t CDC_TransmitBusy_FS(void)
+{
+    uint32_t primask = __get_PRIMASK();
+    USBD_CDC_HandleTypeDef *hcdc;
+    uint8_t busy;
+
+    __disable_irq();
+    hcdc = (USBD_CDC_HandleTypeDef *)hUsbDeviceFS.pClassData;
+    busy = ((hcdc != NULL) && (hcdc->TxState != 0u)) ? 1u : 0u;
+    __set_PRIMASK(primask);
+    return busy;
+}
+
 void USB_CDC_ClassInit(void)
 {
     uint32_t primask = __get_PRIMASK();
