@@ -6,6 +6,7 @@
 #include "yaw_hold.h"
 #include <math.h>
 #include "Gantry.h"
+#include "rs485.h"
 
 #define CHASSIS_DEBUG_DRIVE1_ONLY 0
 TaskHandle_t Remote_Handle;
@@ -239,6 +240,12 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 }
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
 {
+	if (huart->Instance == USART1)
+	{
+		RS485_RxEventCallback(huart, size);
+		return;
+	}
+
 	if (huart->Instance == UART5)
 	{
 		HAL_UART_DMAStop(&huart5);
@@ -249,6 +256,11 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
 }
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
+	if (huart->Instance == USART1)
+	{
+		RS485_ErrorCallback(huart);
+		return;
+	}
 	
 	if (huart->Instance == UART4)
 	{

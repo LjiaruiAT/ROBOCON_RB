@@ -63,12 +63,15 @@ set(MX_User_Src
     ${CMAKE_CURRENT_SOURCE_DIR}/MyTask/laser.c
     ${CMAKE_CURRENT_SOURCE_DIR}/MyTask/yaw_hold.c
     ${CMAKE_CURRENT_SOURCE_DIR}/MyTask/Gantry.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/MyTask/upper_mech.c
     ${CMAKE_CURRENT_SOURCE_DIR}/MyTask/swerve_config.c
     # Remote_control
     ${CMAKE_CURRENT_SOURCE_DIR}/Remote_control/comm.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Remote_control/comm_stm32_hal_middle.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Remote_control/data_poll.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Remote_control/My_list.c
+    # 485lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/485lib/rs485.c
 )
 
 # User include paths (keep the same order as the MDK-ARM project:
@@ -77,6 +80,7 @@ set(MX_User_Include_Dirs
     ${CMAKE_CURRENT_SOURCE_DIR}/MyTask
     ${CMAKE_CURRENT_SOURCE_DIR}/MyLib
     ${CMAKE_CURRENT_SOURCE_DIR}/Remote_control
+    ${CMAKE_CURRENT_SOURCE_DIR}/485lib
 )
 
 # Add sources to executable
