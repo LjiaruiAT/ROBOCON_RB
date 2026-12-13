@@ -13,8 +13,12 @@ MDK-ARM/BR/*.iex
 MDK-ARM/BR/*.lnp
 MDK-ARM/BR/*.map
 MDK-ARM/BR/*.o
+MDK-ARM/*.lst
 MDK-ARM/JLinkLog.txt
 MDK-ARM/*.uvguix.*
+
+# CMake 编译产物
+build/
 
 # IDE
 .idea/
