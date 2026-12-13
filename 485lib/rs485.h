@@ -175,7 +175,7 @@ int RS485_Recv(uint8_t *addr, uint8_t *cmd, uint8_t *data, uint8_t *len,
  * @param[out]    rx         反馈缓冲区，可为 NULL
  * @param[in,out] rx_len     入参为 rx 容量，出参为实际反馈长度
  * @param[in]     timeout_ms 等待反馈超时
- * @return 0=成功，-1=发送失败，-2=等待超时，-3=收到别的地址的帧
+ * @return 0=成功，-1=发送失败，-2=等待超时，-3=回帧地址不是主站
  */
 int RS485_Xfer(uint8_t addr, uint8_t cmd,
                const uint8_t *tx, uint8_t tx_len,

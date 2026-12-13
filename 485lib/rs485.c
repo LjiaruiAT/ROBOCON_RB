@@ -430,7 +430,8 @@ int RS485_Xfer(uint8_t addr, uint8_t cmd,
         return -2;
     }
 
-    if (r_addr != addr)
+    /* 从板回帧时 ADDR 填的是目的地址，也就是主站地址 */
+    if (r_addr != RS485_ADDR_MASTER)
     {
         s_err_cnt++;
         return -3;

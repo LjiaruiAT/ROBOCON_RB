@@ -15,8 +15,8 @@
 TaskHandle_t Upper_Task_Handle;
 
 static const uint8_t s_slave_addr[UPPER_SLAVE_NUM] = {
-    UPPER_ADDR_GRIP_FIRST,
     UPPER_ADDR_BLOCK_ARM,
+    UPPER_ADDR_GRIP_FIRST,
 };
 
 static volatile uint8_t s_target[UPPER_SLAVE_NUM];   /* 待下发的动作字 */
@@ -67,21 +67,21 @@ void Upper_Task(void *pvParameters)
     }
 }
 
-void Upper_SetAction(uint8_t addr, UpperAction_t act)
+void Upper_SetAction(uint8_t addr, uint8_t act)
 {
     uint8_t i = Upper_Index(addr);
 
     if (i < UPPER_SLAVE_NUM)
     {
-        s_target[i] = (uint8_t)act;
+        s_target[i] = act;
     }
 }
 
-UpperAction_t Upper_GetState(uint8_t addr)
+uint8_t Upper_GetState(uint8_t addr)
 {
     uint8_t i = Upper_Index(addr);
 
-    return (i < UPPER_SLAVE_NUM) ? (UpperAction_t)s_state[i] : UPPER_ACT_IDLE;
+    return (i < UPPER_SLAVE_NUM) ? s_state[i] : 0u;
 }
 
 uint8_t Upper_IsOnline(uint8_t addr)
