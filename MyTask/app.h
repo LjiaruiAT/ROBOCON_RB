@@ -13,6 +13,8 @@ typedef struct
 } RcCmd_t;
 extern RcCmd_t      rc_cmd;
 extern TaskHandle_t Chassis_Task_Handle;
+extern TaskHandle_t Climbber_Task_Handle;
+void Climbber_Task(void *pvParameters);
 void Chassis_Task(void *pvParameters);
 
 extern volatile uint8_t chassis_src_host;

@@ -26,7 +26,8 @@
 #define PARAM_SPD_KP             0x701F
 #define PARAM_SPD_KI             0x7020
 
-#define M_PI 3.141592653589793f
+
+#define M_PI 3.141592653589793
 
 #define U16_FLIP(x) ((((uint16_t)(x))>>8)|(((uint16_t)(x))<<8))
 #define DEPACK_U8_TO_U16(low,high) (((uint16_t)(low))|(uint16_t)((uint16_t)(high)<<8))
@@ -34,14 +35,14 @@
 
 #define MAX_REQUIRE_LIST_SIZE 4
 
+
+
 typedef enum
 {
     RobStride_01,
     RobStride_02,
     RobStride_03,
-    RobStride_04,
-		RobStride_EL05,
-		RobStride_06
+    RobStride_04
 }RobStrideType;
 
 typedef enum
@@ -65,6 +66,7 @@ typedef struct
     float spd_kp;
     float spd_ki;
 }RobStrideParam_t;
+
 
 typedef struct
 {
@@ -93,12 +95,13 @@ typedef struct
 
 uint32_t RobStrideSend(RobStride_t *device,uint32_t ExtID,uint8_t* buf);
 
-void RobStrideInit(RobStride_t *device, CAN_HandleTypeDef *hcan, uint32_t id, RobStrideType type);
+void RobStrideInit(RobStride_t *device, CAN_HandleTypeDef *hcan, uint32_t id, RobStrideMode mode, RobStrideType type);
 uint32_t RobStrideSetMode(RobStride_t *device,RobStrideMode mode);
 uint32_t RobStrideEnable(RobStride_t *device);
 uint32_t RobStrideDisable(RobStride_t *device,uint8_t clear_error);
 uint32_t RobStrideResetAngle(RobStride_t *device);
 uint32_t RobStrideGet(RobStride_t *device,uint16_t cmd);
+
 
 uint32_t RobStrideMotionControl(RobStride_t *device, uint8_t motor_id, float torque, float angle, float omega, float kp, float kd);
 uint32_t RobStrideTorqueControl(RobStride_t *device,float req);
@@ -111,7 +114,9 @@ uint32_t RobStrideSetVelLimit(RobStride_t *device,float vel);
 uint32_t RobStrideSetCurLimit(RobStride_t *device,float cur);
 uint32_t RobStrideSetTorqueLimit(RobStride_t *device,float torque);
 
+
 //Base Function
+
 uint32_t RobStrideRecv_Handle(RobStride_t* device,CAN_HandleTypeDef *hcan,uint32_t ID,uint8_t* buf);
 
 #endif

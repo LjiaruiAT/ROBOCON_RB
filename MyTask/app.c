@@ -5,7 +5,6 @@
 #include "JY61.h"
 #include "yaw_hold.h"
 #include <math.h>
-#include "Gantry.h"
 TaskHandle_t Remote_Handle;
 TaskHandle_t Remote_Analysis_Handle;
 float Vx = 0;
@@ -39,6 +38,7 @@ void Remote_Analysis_Task(void *pvParameters)
 
 RcCmd_t      rc_cmd;
 TaskHandle_t Chassis_Task_Handle;
+TaskHandle_t Climbber_Task_Handle;
 
 SwerveModule_t swerve[SWERVE_COUNT];
 
@@ -110,6 +110,52 @@ static void Chassis_GetCmd(float *vx, float *vy, float *wz)
     *wz = rc_cmd.wz;
 }
 
+RobStride_t left;
+RobStride_t right;
+RobStride_t back;
+Motor3508Ex_t left_motor = {
+    .ID = 0x205,
+    .hcan = &hcan2,
+};
+Motor3508Ex_t right_motor = {
+    .ID = 0x206,
+    .hcan = &hcan2,
+};
+Motor3508Ex_t back_motor = {
+    .ID = 0x207,
+    .hcan = &hcan2,
+};
+void Climbber_Task(void *pvParameters)
+{
+    TickType_t last_wake = xTaskGetTickCount();
+    vTaskDelay(1000);
+    RobStrideInit(&left, &hcan1, 0x07,RobStride_MotionControl, RobStride_04);
+	  RobStrideInit(&right, &hcan1, 0x08,RobStride_MotionControl, RobStride_04);
+	  RobStrideInit(&back, &hcan1, 0x09,RobStride_MotionControl, RobStride_04);
+	  vTaskDelay(100);
+	  RobStrideSetMode(&left, RobStride_MotionControl);
+	  RobStrideSetMode(&right, RobStride_MotionControl);
+	  RobStrideSetMode(&back, RobStride_MotionControl);
+	  vTaskDelay(100);
+    RobStrideEnable(&left);
+	  RobStrideEnable(&right);
+	  RobStrideEnable(&back);   
+	  vTaskDelay(100);
+    RobStrideResetAngle(&left);
+    RobStrideResetAngle(&right);
+	  RobStrideResetAngle(&back);   
+	  vTaskDelay(200);
+          int16_t    cur[4];
+
+    for (;;)
+    {
+        RobStrideMotionControl(&left, 0x07,0.0f,0.0f,0.0f,0.0f,0.0f);
+        RobStrideMotionControl(&right,0x08,0.0f,0.0f,0.0f,0.0f,0.0f);
+        RobStrideMotionControl(&back, 0x09,0.0f,0.0f,0.0f,0.0f,0.0f);
+        MotorSend(&hcan2, 0x1FF, cur);
+        vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(CLIMBBER_TASK_PERIOD_MS));
+    }
+}
 void Chassis_Task(void *pvParameters)
 {
     TickType_t t0;
@@ -217,7 +263,7 @@ static void Can_RxDispatch(CAN_HandleTypeDef *hcan, uint32_t id, uint8_t *data)
 	VESC_ReceiveHandler(&swerve[2].drive, hcan, id, data);
 	VESC_ReceiveHandler(&swerve[3].drive, hcan, id, data);
 
-	Motor3508Recv(&g_gantry_3508, hcan, id, data);
+
 }
 
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)

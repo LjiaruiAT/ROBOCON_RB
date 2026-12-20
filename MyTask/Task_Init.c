@@ -1,7 +1,6 @@
 #include "Task_Init.h"
 #include "app.h"
 #include "usb_upper.h"
-#include "Gantry.h"
 uint8_t usart5_dma_buff[60];
 uint8_t usart6_dma_buff[64];
 uint8_t usart4_dma_buff[64];   /* IMU（WT901）：PC11 */
@@ -37,12 +36,11 @@ void Task_Init()
 		    4,
 		  &Chassis_Task_Handle);
 
-          		xTaskCreate(Gantry_Task,
-		 "Gantry_Task",
-		  256, NULL,          
+		xTaskCreate(Climbber_Task,
+		 "Climbber_Task",
+		  512, NULL,          
 		    4,
-		  &Gantry_Task_Handle);
-
+		  &Climbber_Task_Handle);
 		UsbUpper_Init();
 
 }
@@ -72,10 +70,6 @@ Remote_Handle_t Remote_Control;
 PackControl_t   recv_pack;
 uint8_t         recv_buff[20] = {0};
 
-VESC_INIT vesc_1 = { .steer.motor_id = 0x01, .steer.hcan = &hcan2 };
-VESC_INIT vesc_2 = { .steer.motor_id = 0x02, .steer.hcan = &hcan2 };
-VESC_INIT vesc_3 = { .steer.motor_id = 0x03, .steer.hcan = &hcan2 };
-VESC_INIT vesc_4 = { .steer.motor_id = 0x04, .steer.hcan = &hcan2 };
 float remote_Ex = 0, remote_Ey = 0, remote_Eomega = 0;
 float vx, vy, vz = 0;
 void Remote_Analysis(void)

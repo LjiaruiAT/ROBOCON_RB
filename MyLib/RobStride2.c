@@ -11,7 +11,7 @@ static inline uint16_t float_to_uint16(float x, float x_min, float x_max)
     return (uint16_t)((offset * 65535.0f) / span);
 }
 
-void RobStrideInit(RobStride_t *device, CAN_HandleTypeDef *hcan, uint32_t id, RobStrideType type)
+void RobStrideInit(RobStride_t *device, CAN_HandleTypeDef *hcan, uint32_t id, RobStrideMode mode, RobStrideType type)
 {
     device->hcan = hcan;
     device->motor_id = id;
@@ -81,14 +81,14 @@ uint32_t RobStrideMotionControl(RobStride_t *device, uint8_t motor_id, float tor
         kd_max = 5.0f;
         break;
     case RobStride_02:
-        tq_min = -17.0f;
-        tq_max = 17.0f;
+        tq_min = -60.0f;
+        tq_max = 60.0f;
         omega_min = -44.0f;
         omega_max = 44.0f;
         kp_min = 0.0f;
         kp_max = 5000.0f;
         kd_min = 0.0f;
-        kd_max = 5.0f;
+        kd_max = 100.0f;
         break;
     case RobStride_03:
         tq_min = -60.0f;
@@ -110,26 +110,6 @@ uint32_t RobStrideMotionControl(RobStride_t *device, uint8_t motor_id, float tor
         kd_min = 0.0f;
         kd_max = 100.0f;
         break;
-		case RobStride_EL05:
-				tq_min = -6.0f;
-        tq_max = 6.0f;
-				omega_min = -50.0f;
-        omega_max = 50.0f;
-				kp_min = 0.0f;
-        kp_max = 500.0f;
-        kd_min = 0.0f;
-        kd_max = 5.0f;
-				break;
-		case RobStride_06:
-				tq_min = -36.0f;
-        tq_max = 36.0f;
-				omega_min = -50.0f;
-        omega_max = 50.0f;
-				kp_min = 0.0f;
-        kp_max = 5000.0f;
-        kd_min = 0.0f;
-        kd_max = 100.0f;
-				break;
     default:
         return 2; // 无效型号，返回错误码
     }
@@ -250,7 +230,7 @@ uint32_t RobStrideRecv_Handle(RobStride_t *device, CAN_HandleTypeDef *hcan, uint
 
         // 提取公共部分：反馈ID和角度（所有型号角度范围一致）
         device->state.feedback = ID >> 16;
-        device->state.rad = (float)(((DEPACK_U8_TO_U16_FLIP(buf[0], buf[1])) - 32767.0f) * 4.0f * M_PI / 32767.0f);
+        device->state.rad = (float)(((DEPACK_U8_TO_U16_FLIP(buf[0], buf[1])) - 32767) * 4.0f * M_PI / 32767);
 
         // 根据设备类型设置角速度和扭矩的缩放系数
         switch (device->type)
@@ -261,7 +241,7 @@ uint32_t RobStrideRecv_Handle(RobStride_t *device, CAN_HandleTypeDef *hcan, uint
             break;
         case RobStride_02:
             omega_scale = 44.0f;  // 角速度范围 ±44
-            torque_scale = 17.0f; // 扭矩范围 ±17
+            torque_scale = 60.0f; // 扭矩范围 ±60
             break;
         case RobStride_03:
             omega_scale = 20.0f;  // 角速度范围 ±20
@@ -271,14 +251,6 @@ uint32_t RobStrideRecv_Handle(RobStride_t *device, CAN_HandleTypeDef *hcan, uint
             omega_scale = 15.0f;   // 角速度范围 ±15
             torque_scale = 120.0f; // 扭矩范围 ±120
             break;
-				case RobStride_EL05:
-						omega_scale = 50.0f;   // 角速度范围 ±50
-            torque_scale = 6.0f; // 扭矩范围 ±6
-						break;
-				case RobStride_06:
-						omega_scale = 50.0f;   // 角速度范围 ±50
-            torque_scale = 36.0f; // 扭矩范围 ±36
-						break;
         default:
             // 处理未知型号（可选：设置默认值或报错）
             omega_scale = 0.0f;
